@@ -1,36 +1,209 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GymPro Dashboard
 
-## Getting Started
+A comprehensive gym management system built with Next.js, Supabase, and modern web technologies.
 
-First, run the development server:
+## 🚀 Features
+
+- **Member Management**: Add, edit, and track gym members
+- **Payment Processing**: Integrated with Razorpay for payments
+- **Membership Plans**: Create and manage membership packages
+- **Reports & Analytics**: Detailed insights and reports
+- **Equipment Management**: Track gym equipment
+- **WhatsApp Integration**: Automated notifications
+- **Dark/Light Theme**: Modern UI with theme switching
+- **Responsive Design**: Works on all devices
+
+## 🛠️ Tech Stack
+
+- **Frontend**: Next.js 15, React 19, TypeScript
+- **Styling**: Tailwind CSS
+- **Database**: Supabase (PostgreSQL)
+- **Authentication**: Supabase Auth
+- **Payments**: Razorpay
+- **Notifications**: WhatsApp Business API
+- **Charts**: Chart.js with React Chart.js 2
+- **Icons**: Lucide React, Heroicons
+
+## 📋 Prerequisites
+
+- Node.js 18+ 
+- npm 8+
+- Supabase account
+- Razorpay account (optional)
+- WhatsApp Business API (optional)
+
+## 🚀 Quick Start
+
+### 1. Clone the repository
+
+```bash
+git clone <repository-url>
+cd gympro-dashboard
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Set up environment variables
+
+Copy the example environment file:
+
+```bash
+cp env.example .env.local
+```
+
+Fill in your environment variables:
+
+```env
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+# Razorpay Configuration (optional)
+RAZORPAY_KEY_ID=your_razorpay_key_id
+RAZORPAY_KEY_SECRET=your_razorpay_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_razorpay_webhook_secret
+
+# WhatsApp Business API (optional)
+WHATSAPP_ACCESS_TOKEN=your_whatsapp_access_token
+WHATSAPP_PHONE_NUMBER_ID=your_whatsapp_phone_number_id
+
+# Application Configuration
+NEXT_PUBLIC_BASE_URL=https://your-domain.com
+NODE_ENV=production
+```
+
+### 4. Run the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 🚀 Deployment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Vercel (Recommended)
 
-## Learn More
+1. **Connect your repository** to Vercel
+2. **Set environment variables** in Vercel dashboard
+3. **Deploy** - Vercel will automatically build and deploy
 
-To learn more about Next.js, take a look at the following resources:
+### Manual Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Build for production**:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run build
+```
 
-## Deploy on Vercel
+2. **Start production server**:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm start
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 📊 Database Setup
+
+### Supabase Setup
+
+1. Create a new Supabase project
+2. Run the database migration script:
+
+```bash
+# Copy the SQL from supabase-update-queries.sql and run it in Supabase SQL editor
+```
+
+3. Set up Row Level Security (RLS) policies
+4. Configure authentication settings
+
+### Environment Variables
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | Yes |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key | Yes |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key | Yes |
+| `RAZORPAY_KEY_ID` | Razorpay key ID | No |
+| `RAZORPAY_KEY_SECRET` | Razorpay key secret | No |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay webhook secret | No |
+| `WHATSAPP_ACCESS_TOKEN` | WhatsApp access token | No |
+| `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp phone number ID | No |
+| `NEXT_PUBLIC_BASE_URL` | Your domain URL | Yes |
+
+## 🔧 Development
+
+### Available Scripts
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
+- `npm run type-check` - Run TypeScript type checking
+- `npm run clean` - Clean build files
+
+### Project Structure
+
+```
+src/
+├── app/                 # Next.js app directory
+│   ├── api/            # API routes
+│   ├── dashboard/      # Dashboard page
+│   ├── members/        # Member management
+│   ├── payments/       # Payment pages
+│   └── ...
+├── components/         # Reusable components
+├── contexts/          # React contexts
+├── hooks/             # Custom hooks
+└── lib/               # Utility libraries
+```
+
+## 🔒 Security
+
+- Environment variables for sensitive data
+- Row Level Security (RLS) in Supabase
+- Input validation and sanitization
+- HTTPS enforcement in production
+- Security headers configured
+
+## 📈 Performance
+
+- Next.js 15 with App Router
+- Image optimization
+- Code splitting
+- Bundle analysis available
+- Caching strategies
+- Compression enabled
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Run tests and linting
+5. Submit a pull request
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For support, please open an issue in the GitHub repository or contact the development team.
+
+## 🔄 Updates
+
+Keep your dependencies updated:
+
+```bash
+npm update
+npm audit fix
+```
+
+---
+
+**Built with ❤️ using Next.js and Supabase**

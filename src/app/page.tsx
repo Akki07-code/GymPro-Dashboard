@@ -1,103 +1,91 @@
-import Image from "next/image";
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { Dumbbell, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const [showOptions, setShowOptions] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    if (!loading) {
+      if (user) {
+        router.push('/dashboard');
+      } else {
+        // Show options after a brief delay for better UX
+        const timer = setTimeout(() => setShowOptions(true), 500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [user, loading, router]);
+
+  // Show loading spinner while checking authentication
+  if (loading || !showOptions) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-600 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white dark:border-gray-300 mx-auto mb-4"></div>
+          <p className="text-white dark:text-gray-300 text-lg font-bold">Loading GymPro...</p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-600 to-purple-600 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
+      <div className="max-w-md w-full text-center">
+        {/* Header */}
+        <div className="mb-12">
+          <div className="flex justify-center mb-6">
+            <div className="bg-white dark:bg-gray-800 p-4 rounded-full shadow-lg">
+              <Dumbbell className="h-12 w-12 text-blue-600 dark:text-blue-400" />
+            </div>
+          </div>
+          <h1 className="text-4xl font-bold text-white dark:text-gray-100 mb-4">
+            Welcome to GymPro
+          </h1>
+          <p className="text-white dark:text-gray-300 text-lg font-medium">
+            Your complete gym management solution
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-4">
+          <Link 
+            href="/login"
+            className="block w-full bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 py-4 px-6 rounded-xl font-bold hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-white dark:focus:ring-gray-800 focus:ring-offset-2 focus:ring-offset-blue-600 dark:focus:ring-offset-gray-900 transition-colors shadow-lg"
+          >
+            <div className="flex items-center justify-center">
+              <span>I already have an account</span>
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </div>
+          </Link>
+
+          <Link 
+            href="/signup"
+            className="block w-full bg-transparent text-white dark:text-gray-300 py-4 px-6 rounded-xl font-bold border-2 border-white dark:border-gray-300 hover:bg-white dark:hover:bg-gray-800 hover:text-blue-600 dark:hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-white dark:focus:ring-gray-300 focus:ring-offset-2 focus:ring-offset-blue-600 dark:focus:ring-offset-gray-900 transition-colors"
+          >
+            <div className="flex items-center justify-center">
+              <span>Create a new account</span>
+              <ArrowRight className="ml-2 h-5 w-5" />
+            </div>
+          </Link>
+        </div>
+
+        {/* Footer */}
+        <div className="mt-12">
+          <p className="text-white dark:text-gray-300 text-sm font-medium">
+            © 2024 GymPro Dashboard. All rights reserved.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

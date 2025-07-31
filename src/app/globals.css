@@ -19,8 +19,323 @@
   }
 }
 
+/* Light mode class-based styles */
+.light {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+.light .bg-white {
+  background-color: #ffffff;
+}
+
+.light .bg-gray-50 {
+  background-color: #f9fafb;
+}
+
+.light .bg-gray-100 {
+  background-color: #f3f4f6;
+}
+
+.light .text-black {
+  color: #000000;
+}
+
+.light .text-gray-600 {
+  color: #4b5563;
+}
+
+.light .text-gray-700 {
+  color: #374151;
+}
+
+.light .text-gray-900 {
+  color: #111827;
+}
+
+.light .border-gray-200 {
+  border-color: #e5e7eb;
+}
+
+.light .border-gray-300 {
+  border-color: #d1d5db;
+}
+
+/* Dark mode class-based styles */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+.dark .bg-white {
+  background-color: #1f2937;
+}
+
+.dark .bg-gray-50 {
+  background-color: #111827;
+}
+
+.dark .bg-gray-100 {
+  background-color: #1f2937;
+}
+
+.dark .text-black {
+  color: #ffffff;
+}
+
+.dark .text-gray-600 {
+  color: #d1d5db;
+}
+
+.dark .text-gray-700 {
+  color: #d1d5db;
+}
+
+.dark .text-gray-900 {
+  color: #ffffff;
+}
+
+.dark .border-gray-200 {
+  border-color: #374151;
+}
+
+.dark .border-gray-300 {
+  border-color: #4b5563;
+}
+
+.dark .hover\:bg-gray-50:hover {
+  background-color: #1f2937;
+}
+
+.dark .hover\:bg-gray-100:hover {
+  background-color: #374151;
+}
+
+.dark .shadow {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.dark .shadow-sm {
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+.dark .shadow-lg {
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Custom animations for smooth transitions */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Gym-themed animations */
+@keyframes pumpUp {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes flexMuscle {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.1) rotate(2deg);
+  }
+  50% {
+    transform: scale(1.05) rotate(-1deg);
+  }
+  75% {
+    transform: scale(1.1) rotate(1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardioPulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0);
+  }
+}
+
+@keyframes weightLift {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes treadmill {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes energyBurst {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.15s ease-out;
+}
+
+.animate-slideIn {
+  animation: slideIn 0.15s ease-out;
+}
+
+.animate-scaleIn {
+  animation: scaleIn 0.1s ease-out;
+}
+
+/* Gym-themed animation classes */
+.animate-pumpUp {
+  animation: pumpUp 0.25s ease-in-out;
+}
+
+.animate-flexMuscle {
+  animation: flexMuscle 0.3s ease-in-out;
+}
+
+.animate-cardioPulse {
+  animation: cardioPulse 1s infinite;
+}
+
+.animate-weightLift {
+  animation: weightLift 0.2s ease-in-out;
+}
+
+.animate-treadmill {
+  animation: treadmill 0.2s ease-in-out;
+}
+
+.animate-energyBurst {
+  animation: energyBurst 0.25s ease-in-out;
+}
+
+/* Hover effects with gym themes */
+.hover-pumpUp:hover {
+  animation: pumpUp 0.25s ease-in-out;
+}
+
+.hover-flexMuscle:hover {
+  animation: flexMuscle 0.3s ease-in-out;
+}
+
+.hover-cardioPulse:hover {
+  animation: cardioPulse 1s infinite;
+}
+
+.hover-weightLift:hover {
+  animation: weightLift 0.2s ease-in-out;
+}
+
+.hover-treadmill:hover {
+  animation: treadmill 0.2s ease-in-out;
+}
+
+.hover-energyBurst:hover {
+  animation: energyBurst 0.25s ease-in-out;
+}
+
+/* Smooth transitions for interactive elements */
+.transition-smooth {
+  transition: all 0.15s ease-in-out;
+}
+
+/* Hover effects for better interactivity */
+.hover-lift {
+  transition: transform 0.15s ease-in-out;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+/* Loading states */
+.loading-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
