@@ -89,4 +89,6 @@ const NetworkStatus: React.FC = () => {
   );
 };
 
+NetworkStatus.displayName = 'NetworkStatus';
+
 export default NetworkStatus; 

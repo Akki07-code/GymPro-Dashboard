@@ -90,4 +90,6 @@ const AuthErrorHandler: React.FC = () => {
   );
 };
 
+AuthErrorHandler.displayName = 'AuthErrorHandler';
+
 export default AuthErrorHandler; 
