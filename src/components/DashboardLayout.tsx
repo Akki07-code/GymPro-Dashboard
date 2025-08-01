@@ -30,6 +30,62 @@ const navigation = [
   { name: 'Gym Profile', href: '/settings/profile', icon: Cog6ToothIcon },
 ];
 
+// Function to get page title based on pathname
+const getPageTitle = (pathname: string): string => {
+  // Handle root path
+  if (pathname === '/') return 'Welcome';
+  
+  // Handle dashboard
+  if (pathname === '/dashboard') return 'Dashboard';
+  
+  // Handle members pages
+  if (pathname.startsWith('/members')) {
+    if (pathname === '/members') return 'Members';
+    if (pathname === '/members/add') return 'Add Member';
+    if (pathname.match(/^\/members\/[^\/]+$/)) return 'Member Details';
+    return 'Members';
+  }
+  
+  // Handle plans pages
+  if (pathname.startsWith('/plans')) {
+    if (pathname === '/plans') return 'Plans';
+    if (pathname === '/plans/add') return 'Add Plan';
+    if (pathname.match(/^\/plans\/[^\/]+\/edit$/)) return 'Edit Plan';
+    if (pathname.match(/^\/plans\/[^\/]+$/)) return 'Plan Details';
+    return 'Plans';
+  }
+  
+  // Handle payments pages
+  if (pathname.startsWith('/payments')) {
+    if (pathname === '/payments') return 'Payments';
+    if (pathname === '/payments/add') return 'Add Payment';
+    if (pathname === '/payments/checkout') return 'Checkout';
+    if (pathname === '/payments/success') return 'Payment Success';
+    if (pathname.match(/^\/payments\/[^\/]+$/)) return 'Payment Details';
+    if (pathname.match(/^\/payments\/receipt\/[^\/]+$/)) return 'Payment Receipt';
+    return 'Payments';
+  }
+  
+  // Handle equipment
+  if (pathname === '/equipment') return 'Equipment';
+  
+  // Handle reports
+  if (pathname === '/reports') return 'Reports';
+  
+  // Handle classes
+  if (pathname === '/classes') return 'Classes';
+  
+  // Handle settings pages
+  if (pathname.startsWith('/settings')) {
+    if (pathname === '/settings/profile') return 'Gym Profile';
+    if (pathname === '/settings/data') return 'Data Management';
+    return 'Settings';
+  }
+  
+  // Default fallback
+  return 'GymPro';
+};
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
@@ -43,6 +99,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       console.error('Error signing out:', error);
     }
   };
+
+  const pageTitle = getPageTitle(pathname);
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900">
@@ -169,7 +227,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="flex-1 px-3 sm:px-4 flex justify-between items-center">
             <div className="flex-1 flex">
               <div className="w-full flex md:ml-0">
-                {/* Left side content removed */}
+                <div className="flex items-center">
+                  <h1 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-white">
+                    {pageTitle}
+                  </h1>
+                </div>
               </div>
             </div>
             
