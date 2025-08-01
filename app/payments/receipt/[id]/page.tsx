@@ -25,6 +25,8 @@ const PaymentReceiptPage = memo(({ params }: { params: Promise<{ id: string }> }
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
 
+  PaymentReceiptPage.displayName = 'PaymentReceiptPage';
+
   useEffect(() => {
     setMounted(true);
   }, []);
