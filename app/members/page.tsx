@@ -137,7 +137,7 @@ export default function MembersPage() {
       if (result.success) {
         setPaymentLinkStatus({
           success: true,
-          message: `Payment link sent to ${member.first_name} via WhatsApp!`
+          message: `Payment link generated for ${member.first_name}!`
         });
       } else {
         setPaymentLinkStatus({

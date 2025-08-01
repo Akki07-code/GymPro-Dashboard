@@ -9,7 +9,6 @@ import {
   ArrowLeftIcon,
   ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
-import { paymentService } from '@/lib/paymentService';
 
 interface CheckoutData {
   memberId: string;
@@ -18,21 +17,26 @@ interface CheckoutData {
   amount: number;
   currency: string;
   description: string;
-  tenantId: string;
+  planId: string;
 }
 
 function PaymentCheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [checkoutData, setCheckoutData] = useState<CheckoutData | null>(null);
-  const [selectedGateway, setSelectedGateway] = useState<string>('');
+  const [selectedMethod, setSelectedMethod] = useState<string>('cash');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string>('');
-  const [availableGateways, setAvailableGateways] = useState<string[]>([]);
+
+  const paymentMethods = [
+    { id: 'cash', name: 'Cash', icon: '💵', description: 'Pay with cash at the gym' },
+    { id: 'card', name: 'Card', icon: '💳', description: 'Credit or debit card' },
+    { id: 'upi', name: 'UPI', icon: '📱', description: 'UPI payment' },
+    { id: 'bank_transfer', name: 'Bank Transfer', icon: '🏦', description: 'Direct bank transfer' }
+  ];
 
   useEffect(() => {
     loadCheckoutData();
-    loadAvailableGateways();
   }, []);
 
   const loadCheckoutData = () => {
@@ -41,12 +45,12 @@ function PaymentCheckoutContent() {
       const memberId = searchParams.get('memberId') || '';
       const memberName = searchParams.get('memberName') || '';
       const planName = searchParams.get('planName') || '';
+      const planId = searchParams.get('planId') || '';
       const amount = parseFloat(searchParams.get('amount') || '0');
       const currency = searchParams.get('currency') || 'INR';
       const description = searchParams.get('description') || '';
-      const tenantId = searchParams.get('tenantId') || 'demo-tenant';
 
-      if (!memberId || !amount) {
+      if (!memberId || !amount || !planId) {
         setError('Invalid checkout data. Please try again.');
         return;
       }
@@ -55,10 +59,10 @@ function PaymentCheckoutContent() {
         memberId,
         memberName,
         planName,
+        planId,
         amount,
         currency,
-        description,
-        tenantId
+        description
       });
     } catch (error) {
       console.error('Error loading checkout data:', error);
@@ -66,21 +70,8 @@ function PaymentCheckoutContent() {
     }
   };
 
-  const loadAvailableGateways = () => {
-    try {
-      const gatewayManager = paymentService.getGatewayManager();
-      const gateways = gatewayManager.getAllGateways();
-      const enabledGateways = gateways
-        .filter(gateway => gateway.isEnabled)
-        .map(gateway => gateway.name.toLowerCase());
-      setAvailableGateways(enabledGateways);
-    } catch (error) {
-      console.error('Error loading gateways:', error);
-    }
-  };
-
   const handlePayment = async () => {
-    if (!checkoutData || !selectedGateway) {
+    if (!checkoutData || !selectedMethod) {
       setError('Please select a payment method.');
       return;
     }
@@ -89,60 +80,33 @@ function PaymentCheckoutContent() {
     setError('');
 
     try {
-      const paymentRequest = {
-        id: `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        tenantId: checkoutData.tenantId,
-        memberId: checkoutData.memberId,
-        amount: checkoutData.amount,
-        currency: checkoutData.currency,
-        description: checkoutData.description,
-        gateway: selectedGateway as 'razorpay' | 'stripe' | 'paypal',
-        metadata: {
-          memberName: checkoutData.memberName,
-          planName: checkoutData.planName,
-          checkoutSource: 'web'
-        }
-      };
+      const response = await fetch('/api/payments', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          memberId: checkoutData.memberId,
+          planId: checkoutData.planId,
+          amount: checkoutData.amount,
+          method: selectedMethod,
+          description: checkoutData.description
+        }),
+      });
 
-      const response = await paymentService.createPayment(paymentRequest);
+      const result = await response.json();
 
-      if (response.success && response.paymentUrl) {
-        // Redirect to payment gateway
-        window.location.href = response.paymentUrl;
+      if (result.success) {
+        // Redirect to success page
+        router.push(`/payments/success?paymentId=${result.paymentId}`);
       } else {
-        setError(response.error || 'Payment initiation failed. Please try again.');
+        setError(result.error || 'Payment processing failed. Please try again.');
       }
     } catch (error) {
       console.error('Payment error:', error);
       setError('Payment processing failed. Please try again.');
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  const getGatewayIcon = (gatewayName: string) => {
-    switch (gatewayName.toLowerCase()) {
-      case 'razorpay':
-        return '💳';
-      case 'stripe':
-        return '💳';
-      case 'paypal':
-        return '💳';
-      default:
-        return '💳';
-    }
-  };
-
-  const getGatewayColor = (gatewayName: string) => {
-    switch (gatewayName.toLowerCase()) {
-      case 'razorpay':
-        return 'border-blue-500 bg-blue-50';
-      case 'stripe':
-        return 'border-purple-500 bg-purple-50';
-      case 'paypal':
-        return 'border-blue-600 bg-blue-50';
-      default:
-        return 'border-gray-300 bg-gray-50';
     }
   };
 
@@ -210,49 +174,39 @@ function PaymentCheckoutContent() {
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <h2 className="text-lg font-semibold text-black mb-4">Select Payment Method</h2>
           
-          {availableGateways.length === 0 ? (
-            <div className="text-center py-8">
-              <CreditCardIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 mb-4">No payment gateways are configured.</p>
-              <p className="text-sm text-gray-500">
-                Please configure payment gateways in Settings → Payment Settings
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {availableGateways.map((gateway) => (
-                <label
-                  key={gateway}
-                  className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                    selectedGateway === gateway
-                      ? getGatewayColor(gateway)
-                      : 'border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentGateway"
-                    value={gateway}
-                    checked={selectedGateway === gateway}
-                    onChange={(e) => setSelectedGateway(e.target.value)}
-                    className="sr-only"
-                  />
-                  <div className="flex items-center space-x-3">
-                    <div className="text-2xl">{getGatewayIcon(gateway)}</div>
-                    <div>
-                      <div className="font-medium text-black capitalize">{gateway}</div>
-                      <div className="text-sm text-gray-500">
-                        Pay securely with {gateway}
-                      </div>
+          <div className="space-y-3">
+            {paymentMethods.map((method) => (
+              <label
+                key={method.id}
+                className={`flex items-center p-4 border-2 rounded-lg cursor-pointer transition-colors ${
+                  selectedMethod === method.id
+                    ? 'border-indigo-500 bg-indigo-50'
+                    : 'border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={method.id}
+                  checked={selectedMethod === method.id}
+                  onChange={(e) => setSelectedMethod(e.target.value)}
+                  className="sr-only"
+                />
+                <div className="flex items-center space-x-3">
+                  <div className="text-2xl">{method.icon}</div>
+                  <div>
+                    <div className="font-medium text-black">{method.name}</div>
+                    <div className="text-sm text-gray-500">
+                      {method.description}
                     </div>
                   </div>
-                  {selectedGateway === gateway && (
-                    <CheckIcon className="h-5 w-5 text-green-500 ml-auto" />
-                  )}
-                </label>
-              ))}
-            </div>
-          )}
+                </div>
+                {selectedMethod === method.id && (
+                  <CheckIcon className="h-5 w-5 text-green-500 ml-auto" />
+                )}
+              </label>
+            ))}
+          </div>
         </div>
 
         {/* Error Message */}
@@ -269,7 +223,7 @@ function PaymentCheckoutContent() {
         <div className="bg-white rounded-lg shadow-md p-6">
           <button
             onClick={handlePayment}
-            disabled={!selectedGateway || isProcessing || availableGateways.length === 0}
+            disabled={!selectedMethod || isProcessing}
             className="w-full bg-indigo-600 text-white py-3 px-4 rounded-md font-medium hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
           >
             {isProcessing ? (
@@ -278,12 +232,12 @@ function PaymentCheckoutContent() {
                 Processing...
               </>
             ) : (
-              `Pay ₹${checkoutData.amount.toLocaleString()}`
+              `Complete Payment - ₹${checkoutData.amount.toLocaleString()}`
             )}
           </button>
           
           <p className="text-xs text-gray-500 text-center mt-3">
-            Your payment is secured with bank-level encryption
+            Your payment will be processed securely
           </p>
         </div>
 
@@ -291,9 +245,9 @@ function PaymentCheckoutContent() {
         <div className="mt-6 text-center">
           <div className="flex items-center justify-center space-x-2 text-sm text-gray-500">
             <CheckIcon className="h-4 w-4 text-green-500" />
-            <span>SSL Secured</span>
+            <span>Secure Payment</span>
             <span>•</span>
-            <span>PCI Compliant</span>
+            <span>Instant Activation</span>
             <span>•</span>
             <span>24/7 Support</span>
           </div>
