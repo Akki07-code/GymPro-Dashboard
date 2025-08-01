@@ -17,13 +17,13 @@ export async function POST(request: NextRequest) {
     const supabaseService = getSupabaseService('temp-gym-id');
 
     // Get member and plan details
-    const [members, plans] = await Promise.all([
+    const [membersResponse, plansResponse] = await Promise.all([
       supabaseService.getMembers(),
       supabaseService.getPlans()
     ]);
 
-    const member = members.find(m => m.id === memberId);
-    const plan = plans.find(p => p.id === planId);
+    const member = membersResponse.data.find(m => m.id === memberId);
+    const plan = plansResponse.data.find(p => p.id === planId);
 
     if (!member) {
       return NextResponse.json(
