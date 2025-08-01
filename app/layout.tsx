@@ -5,6 +5,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import AuthErrorHandler from "@/components/AuthErrorHandler";
+import NetworkStatus from "@/components/NetworkStatus";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,6 +35,7 @@ export default function RootLayout({
             <AuthProvider>
               {children}
               <AuthErrorHandler />
+              <NetworkStatus />
             </AuthProvider>
           </ThemeProvider>
         </ErrorBoundary>

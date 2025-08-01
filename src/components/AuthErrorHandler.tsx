@@ -5,14 +5,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 
 const AuthErrorHandler: React.FC = () => {
-  const { error, clearError, signOut } = useAuth();
+  const { error, clearError, signOut, retryConnection } = useAuth();
   const router = useRouter();
 
   if (!error) return null;
 
-  const handleRetry = () => {
-    clearError();
-    window.location.reload();
+  const handleRetry = async () => {
+    await retryConnection();
   };
 
   const handleSignOut = async () => {
@@ -25,6 +24,11 @@ const AuthErrorHandler: React.FC = () => {
     clearError();
   };
 
+  // Check if it's a network connectivity error
+  const isNetworkError = error.includes('Network connection failed') || 
+                        error.includes('Unable to connect') || 
+                        error.includes('Failed to fetch');
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6">
@@ -36,7 +40,7 @@ const AuthErrorHandler: React.FC = () => {
           </div>
           <div className="ml-3">
             <h3 className="text-lg font-medium text-gray-900 dark:text-white">
-              Authentication Error
+              {isNetworkError ? 'Connection Error' : 'Authentication Error'}
             </h3>
           </div>
         </div>
@@ -46,7 +50,10 @@ const AuthErrorHandler: React.FC = () => {
             {error}
           </p>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            This usually happens when your session has expired or there's a connection issue.
+            {isNetworkError 
+              ? 'Please check your internet connection and ensure the server is accessible.'
+              : 'This usually happens when your session has expired or there\'s a connection issue.'
+            }
           </p>
         </div>
 
@@ -58,7 +65,7 @@ const AuthErrorHandler: React.FC = () => {
             <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            Retry
+            {isNetworkError ? 'Retry Connection' : 'Retry'}
           </button>
           
           <button

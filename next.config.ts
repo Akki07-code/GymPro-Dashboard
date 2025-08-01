@@ -1,20 +1,14 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // Performance optimizations
+  // Specify the source directory
+  distDir: '.next',
+  
   experimental: {
     optimizePackageImports: ['lucide-react', '@heroicons/react'],
-    turbo: {
-      rules: {
-        '*.svg': {
-          loaders: ['@svgr/webpack'],
-          as: '*.js',
-        },
-      },
-    },
   },
   
-  // Turbopack configuration (stable in Next.js 15)
+  // Turbopack configuration (moved from experimental)
   turbopack: {
     rules: {
       '*.svg': {
@@ -24,10 +18,7 @@ const nextConfig: NextConfig = {
     },
   },
   
-  // Image optimization
   images: {
-    formats: ['image/webp', 'image/avif'],
-    minimumCacheTTL: 60,
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     domains: ['localhost', '127.0.0.1'],
@@ -38,114 +29,43 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  
-  // Compression
+
+  // Production optimizations
   compress: true,
+  poweredByHeader: false,
   
-  // Security headers
+  // Security headers (these are also in vercel.json)
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [
           {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
             key: 'X-Frame-Options',
             value: 'DENY',
           },
           {
-            key: 'X-Content-Type-Options',
-            value: 'nosniff',
+            key: 'X-XSS-Protection',
+            value: '1; mode=block',
           },
           {
             key: 'Referrer-Policy',
             value: 'origin-when-cross-origin',
           },
           {
-            key: 'X-DNS-Prefetch-Control',
-            value: 'on',
-          },
-          {
-            key: 'Access-Control-Allow-Origin',
-            value: '*',
-          },
-          {
-            key: 'Access-Control-Allow-Methods',
-            value: 'GET, POST, PUT, DELETE, OPTIONS',
-          },
-          {
-            key: 'Access-Control-Allow-Headers',
-            value: 'Content-Type, Authorization',
-          },
-        ],
-      },
-      {
-        source: '/api/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'no-store, max-age=0',
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
           },
         ],
       },
     ];
   },
-  
-  // Redirects for better SEO
-  async redirects() {
-    return [
-      {
-        source: '/register',
-        destination: '/signup',
-        permanent: true,
-      },
-    ];
-  },
-  
-  // Page loading optimizations
-  onDemandEntries: {
-    maxInactiveAge: 25 * 1000,
-    pagesBufferLength: 4,
-  },
-  
-  // Webpack configuration
-  webpack: (config, { isServer, dev }) => {
-    // Suppress warnings
-    config.ignoreWarnings = [
-      { module: /node_modules\/punycode/ },
-      /the request of a dependency is an expression/,
-      /Critical dependency: the request of a dependency is an expression/,
-      /Module not found: Can't resolve 'encoding'/,
-    ];
-    
-    // Suppress punycode deprecation warnings
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        punycode: false,
-      };
-    }
-    
-    // Performance optimizations
-    config.optimization = {
-      ...config.optimization,
-      splitChunks: {
-        chunks: 'all',
-        cacheGroups: {
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all',
-          },
-          common: {
-            name: 'common',
-            minChunks: 2,
-            chunks: 'all',
-            enforce: true,
-          },
-        },
-      },
-    };
 
+  webpack: (config, { dev, isServer }) => {
     // Add @svgr/webpack rule for SVG files
     config.module.rules.push({
       test: /\.svg$/,
@@ -162,18 +82,14 @@ const nextConfig: NextConfig = {
         })
       );
     }
-    
+
     return config;
   },
-  
+
   // Output configuration (only for production)
-  ...(process.env.NODE_ENV === 'production' && { output: 'standalone' }),
-  
-  // Trailing slash for better SEO
-  trailingSlash: false,
-  
-  // Powered by header
-  poweredByHeader: false,
+  ...(process.env.NODE_ENV === 'production' && {
+    output: 'standalone',
+  }),
 };
 
 export default nextConfig;

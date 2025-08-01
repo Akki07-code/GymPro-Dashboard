@@ -13,6 +13,7 @@ interface AuthContextType {
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   clearError: () => void;
+  retryConnection: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,14 +33,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: true
+      },
+      global: {
+        headers: {
+          'X-Client-Info': 'gympro-dashboard'
+        }
       }
     }
   );
+
+  // Test Supabase connection
+  const testConnection = async (): Promise<boolean> => {
+    try {
+      const { data, error } = await supabase.from('plans').select('count').limit(1);
+      return !error;
+    } catch (err) {
+      console.error('Connection test failed:', err);
+      return false;
+    }
+  };
+
+  // Retry connection function
+  const retryConnection = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const isConnected = await testConnection();
+      if (isConnected) {
+        // Re-initialize session
+        const { data: { session: initialSession }, error } = await supabase.auth.getSession();
+        if (!error && initialSession) {
+          setSession(initialSession);
+          setUser(initialSession.user);
+          initializeSupabaseService(initialSession.user.id);
+        }
+      } else {
+        setError('Unable to connect to the server. Please check your internet connection and try again.');
+      }
+    } catch (err) {
+      console.error('Retry connection failed:', err);
+      setError('Connection failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     // Get initial session
     const getInitialSession = async () => {
       try {
+        // First test the connection
+        const isConnected = await testConnection();
+        if (!isConnected) {
+          setError('Unable to connect to the server. Please check your internet connection.');
+          setLoading(false);
+          return;
+        }
+
         const { data: { session: initialSession }, error } = await supabase.auth.getSession();
         
         if (error) {
@@ -57,7 +108,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch (err) {
         console.error('Error in getInitialSession:', err);
-        setError('Failed to initialize authentication. Please refresh the page.');
+        if (err instanceof Error && err.message.includes('Failed to fetch')) {
+          setError('Network connection failed. Please check your internet connection and try again.');
+        } else {
+          setError('Failed to initialize authentication. Please refresh the page.');
+        }
       } finally {
         setLoading(false);
       }
@@ -80,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
           
           // Clear any previous errors on successful auth
-          if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+          if (session) {
             setError(null);
           }
           
@@ -99,6 +154,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, password: string) => {
     try {
       setError(null);
+      
+      // Test connection before attempting sign in
+      const isConnected = await testConnection();
+      if (!isConnected) {
+        setError('Unable to connect to the server. Please check your internet connection.');
+        return { error: new Error('Network connection failed') };
+      }
+
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -113,8 +176,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: null };
     } catch (err) {
       console.error('Unexpected sign in error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
-      setError(errorMessage);
+      if (err instanceof Error && err.message.includes('Failed to fetch')) {
+        setError('Network connection failed. Please check your internet connection and try again.');
+      } else {
+        const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
+        setError(errorMessage);
+      }
       return { error: err as Error };
     }
   };
@@ -122,6 +189,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signUp = async (email: string, password: string, fullName: string) => {
     try {
       setError(null);
+      
+      // Test connection before attempting sign up
+      const isConnected = await testConnection();
+      if (!isConnected) {
+        setError('Unable to connect to the server. Please check your internet connection.');
+        return { error: new Error('Network connection failed') };
+      }
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -141,8 +216,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: null };
     } catch (err) {
       console.error('Unexpected sign up error:', err);
-      const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
-      setError(errorMessage);
+      if (err instanceof Error && err.message.includes('Failed to fetch')) {
+        setError('Network connection failed. Please check your internet connection and try again.');
+      } else {
+        const errorMessage = err instanceof Error ? err.message : 'An unexpected error occurred';
+        setError(errorMessage);
+      }
       return { error: err as Error };
     }
   };
@@ -172,7 +251,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signIn, 
       signUp, 
       signOut, 
-      clearError 
+      clearError,
+      retryConnection
     }}>
       {children}
     </AuthContext.Provider>
