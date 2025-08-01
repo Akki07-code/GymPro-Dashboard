@@ -1,70 +1,85 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { paymentService } from '@/lib/paymentService';
+import { getSupabaseService } from '@/lib/supabase-service';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { tenantId, memberId, amount, currency, description, gateway, metadata } = body;
+    const { memberId, planId, amount, method, description } = body;
+
+    console.log('Payment request received:', { memberId, planId, amount, method });
 
     // Validate required fields
-    if (!tenantId || !memberId || !amount || !currency || !description || !gateway) {
+    if (!memberId || !planId || !amount || !method) {
       return NextResponse.json(
-        { error: 'Missing required fields: tenantId, memberId, amount, currency, description, gateway' },
+        { error: 'Missing required fields: memberId, planId, amount, method' },
         { status: 400 }
       );
     }
 
-    // Validate amount
-    if (amount <= 0) {
+    // Validate payment method
+    const validMethods = ['cash', 'card', 'upi', 'bank_transfer'];
+    if (!validMethods.includes(method)) {
       return NextResponse.json(
-        { error: 'Amount must be greater than 0' },
+        { error: 'Invalid payment method. Must be one of: cash, card, upi, bank_transfer' },
         { status: 400 }
       );
     }
 
-    // Validate gateway
-    const supportedGateways = ['razorpay', 'stripe', 'paypal'];
-    if (!supportedGateways.includes(gateway)) {
-      return NextResponse.json(
-        { error: `Unsupported payment gateway. Supported gateways: ${supportedGateways.join(', ')}` },
-        { status: 400 }
-      );
-    }
+    const supabaseService = getSupabaseService('temp-gym-id');
 
-    // Create payment request
-    const paymentRequest = {
-      id: `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      tenantId,
-      memberId,
+    // Create payment data
+    const paymentData = {
+      member_id: memberId,
       amount: parseFloat(amount),
-      currency: currency.toLowerCase(),
-      description,
-      gateway: gateway as 'razorpay' | 'stripe' | 'paypal',
-      metadata,
-      callbackUrl: `${request.nextUrl.origin}/api/payments/webhook`,
-      returnUrl: `${request.nextUrl.origin}/payments/success`
+      payment_date: new Date().toISOString().split('T')[0],
+      method: method as 'cash' | 'card' | 'upi' | 'bank_transfer',
+      status: 'completed' as const,
+      description: description || 'Membership payment'
     };
 
-    // Process payment
-    const response = await paymentService.createPayment(paymentRequest);
+    console.log('Creating payment:', paymentData);
 
-    if (response.success) {
-      return NextResponse.json({
-        success: true,
-        paymentId: response.paymentId,
-        orderId: response.orderId,
-        paymentUrl: response.paymentUrl,
-        gatewayResponse: response.gatewayResponse
-      });
-    } else {
+    // Add payment to database
+    const newPayment = await supabaseService.addPayment(paymentData);
+
+    if (!newPayment) {
+      console.error('Failed to create payment');
       return NextResponse.json(
-        { error: response.error || 'Payment creation failed' },
-        { status: 400 }
+        { error: 'Failed to create payment' },
+        { status: 500 }
       );
     }
 
+    console.log('Payment created successfully:', newPayment.id);
+
+    // Update member status to active
+    try {
+      await supabaseService.updateMember(memberId, {
+        status: 'active'
+      });
+      console.log('Member status updated to active');
+    } catch (memberUpdateError) {
+      console.error('Member update error:', memberUpdateError);
+      // Don't fail the payment if member update fails
+    }
+
+    return NextResponse.json({
+      success: true,
+      paymentId: newPayment.id,
+      message: 'Payment processed successfully',
+      data: {
+        id: newPayment.id,
+        member_id: newPayment.member_id,
+        amount: newPayment.amount,
+        method: newPayment.method,
+        status: newPayment.status,
+        payment_date: newPayment.payment_date,
+        created_at: newPayment.created_at
+      }
+    });
+
   } catch (error) {
-    console.error('Payment API error:', error);
+    console.error('Error processing payment:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
@@ -74,141 +89,21 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const tenantId = searchParams.get('tenantId');
-    const paymentId = searchParams.get('paymentId');
+    const supabaseService = getSupabaseService('temp-gym-id');
+    const payments = await supabaseService.getPayments();
 
-    if (!tenantId) {
-      return NextResponse.json(
-        { error: 'tenantId is required' },
-        { status: 400 }
-      );
-    }
-
-    if (paymentId) {
-      // Get specific payment status
-      const payment = paymentService.getPaymentStatus(paymentId);
-      if (!payment) {
-        return NextResponse.json(
-          { error: 'Payment not found' },
-          { status: 404 }
-        );
-      }
-
-      // Verify tenant access
-      if (payment.metadata?.tenantId !== tenantId) {
-        return NextResponse.json(
-          { error: 'Access denied' },
-          { status: 403 }
-        );
-      }
-
-      return NextResponse.json({
-        success: true,
-        payment
-      });
-    } else {
-      // Get payment history for tenant
-      const payments = paymentService.getPaymentHistory(tenantId);
-      const stats = paymentService.getPaymentStats(tenantId);
-
-      return NextResponse.json({
-        success: true,
-        payments,
-        stats
-      });
-    }
+    return NextResponse.json({
+      success: true,
+      data: payments
+    });
 
   } catch (error) {
-    console.error('Payment API error:', error);
+    console.error('Error fetching payments:', error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: 'Failed to fetch payments' },
       { status: 500 }
     );
   }
 }
 
-export async function PUT(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { paymentId, action, ...actionData } = body;
-
-    if (!paymentId || !action) {
-      return NextResponse.json(
-        { error: 'paymentId and action are required' },
-        { status: 400 }
-      );
-    }
-
-    switch (action) {
-      case 'refund':
-        const { amount, reason } = actionData;
-        if (!reason) {
-          return NextResponse.json(
-            { error: 'Refund reason is required' },
-            { status: 400 }
-          );
-        }
-
-        const refundResponse = await paymentService.processRefund({
-          paymentId,
-          amount: amount ? parseFloat(amount) : undefined,
-          reason,
-          metadata: actionData.metadata
-        });
-
-        if (refundResponse.success) {
-          return NextResponse.json({
-            success: true,
-            refundId: refundResponse.refundId,
-            amount: refundResponse.amount,
-            status: refundResponse.status
-          });
-        } else {
-          return NextResponse.json(
-            { error: refundResponse.error || 'Refund failed' },
-            { status: 400 }
-          );
-        }
-
-      case 'update_status':
-        const { status, ...statusData } = actionData;
-        if (!status) {
-          return NextResponse.json(
-            { error: 'Status is required' },
-            { status: 400 }
-          );
-        }
-
-        const updated = await paymentService.updatePaymentStatus(paymentId, {
-          status: status as 'pending' | 'completed' | 'failed' | 'refunded',
-          ...statusData
-        });
-
-        if (updated) {
-          return NextResponse.json({
-            success: true,
-            message: 'Payment status updated'
-          });
-        } else {
-          return NextResponse.json(
-            { error: 'Payment not found' },
-            { status: 404 }
-          );
-        }
-
-      default:
-        return NextResponse.json(
-          { error: `Unsupported action: ${action}` },
-          { status: 400 }
-        );
-    }
-
-  } catch (error) {
-    console.error('Payment API error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
-} 
+ 

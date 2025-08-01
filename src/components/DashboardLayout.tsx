@@ -61,9 +61,8 @@ const getPageTitle = (pathname: string): string => {
     if (pathname === '/payments/add') return 'Add Payment';
     if (pathname === '/payments/checkout') return 'Checkout';
     if (pathname === '/payments/success') return 'Payment Success';
-    if (pathname.match(/^\/payments\/[^\/]+$/)) return 'Payment Details';
-    if (pathname.match(/^\/payments\/receipt\/[^\/]+$/)) return 'Payment Receipt';
-    return 'Payments';
+            if (pathname.match(/^\/payments\/[^\/]+$/)) return 'Payment Details';
+        return 'Payments';
   }
   
   // Handle equipment

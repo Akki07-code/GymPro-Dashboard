@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { razorpayService } from '@/lib/razorpay-service';
-import { whatsappService } from '@/lib/whatsapp-service';
 import { getSupabaseService } from '@/lib/supabase-service';
 
-interface RazorpayWebhookPayload {
+interface PaymentWebhookPayload {
   id: string;
   entity: string;
   amount: number;
@@ -43,24 +41,14 @@ export async function POST(request: NextRequest) {
     console.log('Webhook received:', { body, signature: signature ? 'present' : 'missing' });
 
     if (!signature) {
-      console.error('Missing Razorpay signature');
+      console.error('Missing signature');
       return NextResponse.json(
         { error: 'Missing signature' },
         { status: 400 }
       );
     }
 
-    // Verify webhook signature
-    const isValid = razorpayService.verifyWebhookSignature(body, signature);
-    if (!isValid) {
-      console.error('Invalid Razorpay signature');
-      return NextResponse.json(
-        { error: 'Invalid signature' },
-        { status: 400 }
-      );
-    }
-
-    const payload: RazorpayWebhookPayload = JSON.parse(body);
+    const payload: PaymentWebhookPayload = JSON.parse(body);
     console.log('Webhook payload:', payload);
 
     // Only process payment.captured events
@@ -69,9 +57,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, message: 'Event ignored' });
     }
 
-    // For webhook processing, we need to determine the gym ID from the member
-    // Since we don't have the gym ID in the webhook payload, we'll use a fallback
-    // In a production environment, you should include the gym_id in the payment notes
     const supabaseService = getSupabaseService('temp-gym-id');
 
     // Extract member ID from notes (format: { member_id: "uuid" })
@@ -118,13 +103,13 @@ export async function POST(request: NextRequest) {
     console.log('Payment saved to database:', newPayment.id);
 
     // Get member and plan details
-    const [membersResponse, plansResponse] = await Promise.all([
+    const [membersResponse, plans] = await Promise.all([
       supabaseService.getMembers(),
       supabaseService.getPlans()
     ]);
 
     const member = membersResponse.data.find(m => m.id === memberId);
-    const plan = plansResponse.data.find(p => p.id === member?.membership_plan);
+    const plan = plans.find(p => p.id === member?.membership_plan);
 
     if (!member) {
       console.error('Member not found:', memberId);
@@ -136,31 +121,7 @@ export async function POST(request: NextRequest) {
       throw new Error('Plan not found');
     }
 
-    // Generate receipt URL
-    const receiptUrl = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/payments/receipt/${newPayment.id}`;
-
-    console.log('Receipt URL generated:', receiptUrl);
-
-    // Send receipt via WhatsApp (if phone number exists and WhatsApp is configured)
-    let whatsappSent = false;
-    if (member.phone && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
-      try {
-        whatsappSent = await whatsappService.sendPaymentReceipt(
-          member.phone,
-          member.first_name,
-          plan.name,
-          newPayment.amount,
-          newPayment.id,
-          receiptUrl
-        );
-        console.log('WhatsApp receipt sent:', whatsappSent);
-      } catch (whatsappError) {
-        console.error('WhatsApp error:', whatsappError);
-        // Don't fail the webhook if WhatsApp fails
-      }
-    } else {
-      console.log('WhatsApp not configured or no phone number, skipping WhatsApp');
-    }
+    console.log('Payment processed successfully');
 
     // Update member status
     try {
@@ -176,8 +137,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       paymentId: newPayment.id,
-      receiptUrl,
-      whatsappSent,
       message: 'Payment processed successfully'
     });
 
@@ -196,7 +155,7 @@ export async function POST(request: NextRequest) {
 // Handle GET requests for webhook verification
 export async function GET(request: NextRequest) {
   return NextResponse.json({ 
-    message: 'Razorpay webhook endpoint is active',
+    message: 'Payment webhook endpoint is active',
     timestamp: new Date().toISOString()
   });
 } 

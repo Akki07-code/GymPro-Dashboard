@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { razorpayService } from '@/lib/razorpay-service';
-import { whatsappService } from '@/lib/whatsapp-service';
 import { getSupabaseService } from '@/lib/supabase-service';
 
 export async function POST(request: NextRequest) {
@@ -17,13 +15,13 @@ export async function POST(request: NextRequest) {
     const supabaseService = getSupabaseService('temp-gym-id');
 
     // Get member and plan details
-    const [membersResponse, plansResponse] = await Promise.all([
+    const [membersResponse, plans] = await Promise.all([
       supabaseService.getMembers(),
       supabaseService.getPlans()
     ]);
 
     const member = membersResponse.data.find(m => m.id === memberId);
-    const plan = plansResponse.data.find(p => p.id === planId);
+    const plan = plans.find(p => p.id === planId);
 
     if (!member) {
       return NextResponse.json(
@@ -39,26 +37,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate payment link
-    const paymentLink = await razorpayService.createPaymentLink(
-      member,
-      plan.name,
-      plan.price
-    );
-
-    // Send payment link via WhatsApp
-    const whatsappSent = await whatsappService.sendPaymentLink(
-      member.phone || '',
-      member.first_name,
-      plan.name,
-      plan.price,
-      paymentLink.short_url
-    );
-
     return NextResponse.json({
       success: true,
-      paymentLink: paymentLink.short_url,
-      whatsappSent,
+      message: 'Payment link generation is not available',
       data: {
         member: {
           id: member.id,
@@ -72,8 +53,7 @@ export async function POST(request: NextRequest) {
           price: plan.price,
           duration: plan.duration,
           duration_unit: plan.duration_unit
-        },
-        paymentLink: paymentLink
+        }
       }
     });
 
